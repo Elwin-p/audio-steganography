@@ -226,6 +226,21 @@ function AudioRecorder() {
         return result;
     };
 
+    const textToBinary = (text) => {
+        let binary = "";
+
+        for (let i = 0; i < text.length; i ++) {
+            let charCode = text.charCodeAt(i);
+            let bin = charCode.toString(2).padStart(8,"0");
+
+            binary +=bin;
+        }
+
+        return binary;
+    };
+
+
+
     const encodeAudio = () => {
         if (!audioBuffer || !message) {
             alert("Upload audio and enter message");
@@ -249,7 +264,7 @@ function AudioRecorder() {
 
             // convert float → 16-bit int
             let intSample = Math.round(sample * 32767);
-
+            
             // modify LSB safely
             intSample = (intSample & ~1) | Number(binaryMessage[i]);
 
@@ -352,11 +367,15 @@ function AudioRecorder() {
     };
 
     const downloadAudio = () => {
-        const buffer = audioBuffer;
 
+        const buffer = audioBuffer;
         const length = buffer.length * buffer.numberOfChannels * 2;
         const arrayBuffer = new ArrayBuffer(44 + length);
         const view = new DataView(arrayBuffer);
+
+        const bytesPerSample = 2;
+        const blockAlign = buffer.numberOfChannels * bytesPerSample;
+        const byteRate = buffer.sampleRate * blockAlign;
 
         // Simple WAV header
         const writeString = (view, offset, str) => {
@@ -371,10 +390,10 @@ function AudioRecorder() {
         writeString(view, 12, "fmt ");
         view.setUint32(16, 16, true);
         view.setUint16(20, 1, true);
-        view.setUint16(22, buffer.numberOfChannels, true);
+        view.setUint16(22, 1, true);
         view.setUint32(24, buffer.sampleRate, true);
-        view.setUint32(28, buffer.sampleRate * 2, true);
-        view.setUint16(32, 2, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
         view.setUint16(34, 16, true);
         writeString(view, 36, "data");
         view.setUint32(40, length, true);
